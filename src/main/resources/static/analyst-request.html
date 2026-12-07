@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Карточка заявки</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#172a2d;font:16px/1.5 system-ui,sans-serif}main,nav{width:min(960px,calc(100% - 32px));margin:auto}nav{padding:18px 0}a{color:#14665e}section,form{background:white;border:1px solid #dfe8e8;border-radius:14px;padding:18px;margin:16px 0}h2{margin-top:0}p{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;margin-bottom:12px}textarea,select,button{font:inherit;padding:8px;border-radius:8px;border:1px solid #abc3bf}textarea,select{display:block;width:100%}button{background:#14665e;color:white;cursor:pointer;margin:4px 8px 4px 0}button:disabled{opacity:.65}.table{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #dfe8e8}
+</style></head><body>
+<nav><a href="/analyst.html">← Все заявки</a></nav>
+<main><h1 id="title">Карточка заявки</h1><p id="message" role="status">Загружаем заявку…</p>
+<div id="details"></div>
+<section id="attachments-section" hidden><h2>Скриншоты и изображения</h2><div id="attachments" role="status" aria-live="polite"></div></section>
+<form id="review" hidden>
+<h2>Обработка заявки</h2>
+<label>Статус <select id="status"></select></label>
+<label>Комментарий автору <textarea id="note" rows="4"></textarea></label>
+<button type="submit">Сохранить статус</button>
+<button id="download" type="button">Скачать для БТ</button>
+<p id="result" role="status"></p>
+<p><a href="/analyst.html">← Вернуться к списку заявок</a></p>
+</form></main><script src="/attachments.js?v=2mb-loading"></script><script src="/analyst-seen.js"></script><script src="/analyst-request.js?v=20261207-work-time-7" defer></script></body></html>

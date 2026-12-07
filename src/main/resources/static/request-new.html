@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новая заявка</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#172a2d;font:16px/1.5 system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid #dfe8e8;padding:15px max(16px,calc((100% - 1100px)/2))}
+a{color:#14665e}main{max-width:1132px;margin:auto;padding:24px 16px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:20px;align-items:start}
+section,details,aside{background:#fff;border:1px solid #dfe8e8;border-radius:14px;padding:18px;margin-bottom:14px}
+aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}h1,h2{margin:0 0 12px}h2{font-size:19px}
+.field{margin:10px 0;scroll-margin-top:16px}.field label,.field legend{font-weight:600}label small{display:block;font-weight:400;color:#4c6065}
+input,textarea,select,button{font:inherit}input:not([type=checkbox]),textarea,select{display:block;width:100%;min-width:0;padding:8px;border:1px solid #aabbbc;border-radius:8px;background:#fff;color:inherit}
+textarea{min-height:72px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.row{border:1px solid #dfe8e8;border-radius:8px;padding:10px;margin:8px 0}
+fieldset{border:0;padding:0;min-width:0}.choices label{display:block;font-weight:400}
+button{border:0;border-radius:8px;padding:8px 12px;background:#e5efed;color:#155a54;cursor:pointer}.primary{background:#14665e;color:white}button:disabled{opacity:.6;cursor:wait}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.missing{outline:2px solid #b33;outline-offset:3px}.error,#message{color:#9b2727}.error{display:block}
+#checklist{padding:0;list-style:none}#checklist button{display:block;width:100%;text-align:left;margin:4px 0}.bar{display:flex;height:10px;border-radius:8px;overflow:hidden;background:#e5efed}.bar span{height:100%}
+#hours{font-size:24px;font-weight:700} [hidden]{display:none!important}
+@media(max-width:740px){.layout{display:flex;flex-direction:column}.layout>*{width:100%}aside{position:static;max-height:none;order:-1}.grid{grid-template-columns:1fr}}
+</style>
+<script src="/attachments.js?v=2mb" defer></script>
+<script src="/request-new.js?v=2mb-work-time" defer></script>
+</head>
+<body>
+<header><a href="/employee.html">← Мои заявки</a></header>
+<main>
+<h1>Новая заявка</h1>
+<p id="analyst-note" hidden></p>
+<p id="edit-error" role="alert" hidden></p>
+<div class="layout">
+<form id="request-form" novalidate></form>
+<aside aria-label="Проверка заявки">
+<div id="workload"><h2>Трудозатраты</h2><div id="hours" aria-live="polite">—</div><div id="breakdown"></div></div>
+<h2>Обязательные поля</h2><strong id="count" aria-live="polite"></strong>
+<ul id="checklist"></ul>
+</aside>
+</div>
+</main>
+</body>
+</html>

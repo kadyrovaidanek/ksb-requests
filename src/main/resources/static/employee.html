@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои заявки — Заявки на автоматизацию</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f7fa;
+            color: #172a2d;
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+
+        .container {
+            width: min(100% - 32px, 1000px);
+            margin-inline: auto;
+        }
+
+        header {
+            padding: 18px 0;
+            background: #fff;
+            border-bottom: 1px solid #dfe8e8;
+            color: #14665e;
+            font-weight: 650;
+        }
+
+        main {
+            padding-block: 32px;
+        }
+
+        .page-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        button, .create-link {
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 10px;
+            background: #14665e;
+            color: #fff;
+            font: inherit;
+            font-weight: 650;
+        }
+
+        .create-link { text-decoration: none; }
+        #notice { color: #14665e; }
+        .header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        #exit { background: #fff; color: #14665e; border: 1px solid #cbdcda; cursor: pointer; }
+
+        button:disabled {
+            opacity: .65;
+        }
+
+        .requests {
+            padding: 24px;
+            background: #fff;
+            border: 1px solid #dfe8e8;
+            border-radius: 16px;
+        }
+
+        .requests p {
+            margin: 0;
+            color: #4c6065;
+        }
+        .filters {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .filters select {
+            padding: 8px 12px;
+            border: 1px solid #aabbbc;
+            border-radius: 8px;
+            background: #fff;
+            color: inherit;
+            font: inherit;
+        }
+
+        .request-card + .request-card {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #dfe8e8;
+        }
+
+        .request-card h2 { margin: 0 0 8px; font-size: 18px; }
+        .request-card p { overflow-wrap: anywhere; }
+        .request-card button { margin-top: 12px; }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container header-row">
+            <span>Заявки на автоматизацию</span>
+            <button id="exit" type="button">Выйти</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="page-heading">
+            <h1>Мои заявки</h1>
+            <a class="create-link" href="/request-new.html">Создать заявку</a>
+        </div>
+        <p id="notice" role="status" hidden></p>
+
+        <div class="filters">
+            <label for="kind-filter">Тип заявки</label>
+            <select id="kind-filter">
+                <option value="">Все типы</option>
+                <option value="new">Новый функционал</option>
+                <option value="improve">Доработка</option>
+                <option value="bug">Баг</option>
+            </select>
+
+            <label for="status-filter">Статус</label>
+            <select id="status-filter">
+                <option value="">Все статусы</option>
+                <option value="new">Новая</option>
+                <option value="clarify">На уточнении</option>
+                <option value="work">В работе</option>
+                <option value="done">БТ готово</option>
+                <option value="rejected">Отклонена</option>
+            </select>
+        </div>
+
+        <section class="requests" aria-label="Список моих заявок">
+            <p>Загружаем заявки…</p>
+        </section>
+    </main>
+
+    <script>
+        document.querySelector("#exit").addEventListener("click", () => {
+            sessionStorage.removeItem("sessionToken");
+            sessionStorage.removeItem("requestNotice");
+            window.location.replace("/login.html");
+        });
+
+        const notice = document.querySelector("#notice");
+        const noticeText = sessionStorage.getItem("requestNotice");
+        if (noticeText) {
+            notice.textContent = noticeText;
+            notice.hidden = false;
+            sessionStorage.removeItem("requestNotice");
+        }
+        const requests = document.querySelector(".requests");
+        const kindFilter = document.querySelector("#kind-filter");
+        const statusFilter = document.querySelector("#status-filter");
+        const kinds = { new: "Новый функционал", improve: "Доработка", bug: "Баг" };
+        const statuses = {
+            new: "Новая", clarify: "На уточнении", work: "В работе",
+            done: "БТ готово", rejected: "Отклонена"
+        };
+        const severities = { blocker: "Блокирует работу", major: "Мешает, есть обходной путь", minor: "Незначительная" };
+        const dates = new Intl.DateTimeFormat("ru-RU");
+        const numbers = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+        let items = null;
+
+        function addDetail(card, label, value) {
+            const line = document.createElement("p");
+            const name = document.createElement("strong");
+            name.textContent = label + ": ";
+            line.append(name, value);
+            card.append(line);
+        }
+
+        function renderRequests() {
+            if (items === null) return;
+
+            const filtered = items.filter(item =>
+                (!kindFilter.value || item.kind === kindFilter.value) &&
+                (!statusFilter.value || item.status === statusFilter.value)
+            );
+            requests.replaceChildren();
+
+            if (!filtered.length) {
+                requests.textContent = items.length
+                    ? "По выбранным фильтрам заявок нет."
+                    : "У вас пока нет заявок.";
+                return;
+            }
+
+            for (const item of filtered) {
+                const card = document.createElement("article");
+                card.className = "request-card";
+                const heading = document.createElement("h2");
+                heading.textContent = "№" + item.id + " — " + item.title;
+                card.append(heading);
+
+                const date = item.createdAt ? new Date(item.createdAt) : null;
+                const hours = item.workload?.middle?.hoursPerMonth;
+                const kind = kinds[item.kind] ?? item.kind ?? "—";
+                const severity = item.kind === "bug" && severities[item.bugSeverity];
+                addDetail(card, "Тип", severity ? kind + " · " + severity : kind);
+                addDetail(card, "Дата отправки",
+                    date && Number.isFinite(date.getTime()) ? dates.format(date) : "—");
+                addDetail(card, "Трудозатраты",
+                    Number.isFinite(hours) ? numbers.format(hours) + " ч/мес" : "—");
+                addDetail(card, "Статус", statuses[item.status] ?? item.status ?? "—");
+                addDetail(card, "Комментарий аналитика", item.analystNote?.trim() || "—");
+
+                if (item.status === "new" || item.status === "clarify") {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.addEventListener("click", () => {
+                        window.location.href = "/request-new.html?id=" + encodeURIComponent(item.id);
+                    });
+                    button.textContent = item.status === "new"
+                        ? "Изменить заявку"
+                        : "Дополнить заявку";
+                    card.append(button);
+                }
+                requests.append(card);
+            }
+        }
+
+        async function loadRequests() {
+            const token = sessionStorage.getItem("sessionToken");
+            if (!token) {
+                window.location.replace("/login.html");
+                return;
+            }
+
+            try {
+                const response = await fetch("/requests", {
+                    headers: { Authorization: "Bearer " + token }
+                });
+
+                if (response.status === 401) {
+                    sessionStorage.removeItem("sessionToken");
+                    window.location.replace("/login.html");
+                    return;
+                }
+
+                if (!response.ok) throw new Error("Не удалось получить заявки");
+
+                const result = await response.json();
+                if (!Array.isArray(result)) throw new Error("Некорректный ответ");
+                items = result;
+                renderRequests();
+            } catch {
+                requests.textContent = "Не удалось загрузить заявки. Обновите страницу.";
+            }
+        }
+
+        kindFilter.addEventListener("change", renderRequests);
+        statusFilter.addEventListener("change", renderRequests);
+        loadRequests();
+    </script>
+</body>
+
+</html>
