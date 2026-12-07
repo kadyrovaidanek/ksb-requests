@@ -82,28 +82,10 @@ cd ksb-requests
 Приложение использует существующую базу PostgreSQL в Neon.
 Создавать базу, таблицы и SQL-функции повторно не требуется.
 
-При подключении к этой БД используются общие данные: изменения заявок будут видны всем пользователям приложения.
+Подключение уже настроено в файле
+`src/main/resources/application.properties`.
 
-### Основной файл настроек
-
-В файле `src/main/resources/application.properties` укажите:
-
-```properties
-spring.application.name=ksb-requests
-spring.profiles.active=local
-```
-
-### Локальный файл подключения
-
-Создайте файл `src/main/resources/application-local.properties`:
-
-```properties
-spring.datasource.url=jdbc:postgresql://ep-rapid-hat-bdw8f01g-pooler.c-8.us-east-2.aws.neon.tech/ksb_requests_db?sslmode=require&channel_binding=require
-spring.datasource.username=neondb_owner
-spring.datasource.password=npg_QSACKrZ9f4Hx
-```
-
-Файл `application-local.properties` исключён из Git и создаётся отдельно на каждом компьютере.
+Используется общая база данных: изменения заявок сохраняются в ней и отображаются пользователям в соответствии с их правами доступа.
 
 ## Запуск приложения
 
