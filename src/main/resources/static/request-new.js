@@ -8,65 +8,497 @@ let attachedImages = [];
 let readingImages = false;
 if (!token) location.replace("/login.html");
 
-const places = ["АБС", "Excel", "Word", "Бумага", "Чат / мессенджер", "Почта"];
-const departments = ["Фронт-офис", "Касса", "Бухгалтерия", "ОДБО", "УОД", "Кредитный отдел", "Комплаенс", "ИТ"];
-const problems = ["Ошибки в расчётах или данных", "Долгое ожидание клиента", "Повторный ручной ввод данных", "Нет контроля, операционный риск", "Конфликты и жалобы клиентов", "Бумажный документооборот"];
-const options = values => values.map(value => Array.isArray(value) ? value : [value, value])
-    .map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join("");
-const input = (name, label, attrs = "") => '<label>' + label + '<input name="' + name + '" ' + attrs + '></label>';
-const area = (name, label, attrs = "") => '<label>' + label + '<textarea name="' + name + '" ' + attrs + '></textarea></label>';
-const select = (name, label, values) => '<label>' + label + '<select name="' + name + '">' + options(values) + '</select></label>';
-const field = (id, html) => '<fieldset class="field" id="' + id + '">' + html + '<small class="error"></small></fieldset>';
-const choices = (name, label, values) => '<legend>' + label + '</legend><div class="choices">' + values
-    .map(value => '<label><input type="checkbox" name="' + name + '" value="' + value + '"> ' + value + '</label>').join("") + '</div>';
-const section = (title, contents) => '<section><h2>' + title + '</h2>' + contents + '</section>';
+const places = [
+    "АБС",
+    "Excel",
+    "Word",
+    "Бумага",
+    "Чат / мессенджер",
+    "Почта"
+];
 
-form.innerHTML =
-    section("О задаче",
-        field("type", select("kind", "Тип задачи", [["", "Выберите тип"], ["new", "Новый функционал"], ["improve", "Доработка действующего функционала"], ["bug", "Баг (ошибка в действующем функционале)"]])
-            + '<div id="module">' + input("kindModule", "В каком функционале или модуле", 'maxlength="200"') + '</div>')
-        + field("title-field", input("title", "Название задачи", 'maxlength="200"'))
-        + field("contact", '<legend>Контактное лицо</legend><div class="grid">'
-            + input("contactName", "ФИО", 'maxlength="100" autocomplete="name" placeholder="Исакова Карина Кадыровна"') + input("contactDept", "Подразделение", 'maxlength="150"')
-            + input("contactPhone", "Телефон", 'type="tel" maxlength="30"') + '</div>'))
-    + '<div id="process">'
-    + section("Как процесс идёт сейчас",
-        field("steps-field", '<legend>Шаги процесса по порядку</legend><div id="steps"></div><button type="button" data-add="steps">Добавить шаг</button>')
-        + field("participants-field", choices("participants", "Кто участвует в процессе", departments) + input("otherPart", "Другие подразделения через запятую", 'maxlength="200"'))
-        + field("systems-field", choices("systems", "Системы и документы", places) + input("otherSys", "Другие системы через запятую", 'maxlength="200"')))
-    + section("Объём и время",
-        field("frequency", '<legend>Как часто выполняется операция</legend><p>Операция — одно выполнение всего процесса, например подготовка одного реестра платежей. Укажите, сколько раз процесс выполняется за выбранный период.</p><div class="grid">'
-            + input("freqN", "Количество", 'type="number" min="1" step="1"')
-            + select("freqPeriod", "Период", [["day", "В день"], ["week", "В неделю"], ["month", "В месяц"], ["year", "В год"]]) + '</div><div id="unit-fields" hidden><p><strong>Единиц за одну операцию, от–до.</strong> Например, один реестр содержит от 10 до 20 платежей: укажите 10, 20 и название «платёж». Если количество постоянно, укажите одно число в обоих полях. Заполняйте диапазон, если ниже выбрано время «На единицу».</p><div class="grid">'
-            + input("unitsMin", "Единиц от", 'type="number" min="1" step="1"') + input("unitsMax", "Единиц до", 'type="number" min="1" step="1"')
-            + input("unitName", "Название единицы") + '</div></div>')
-        + field("roles-field", '<legend>Время работы каждого участника</legend><p>Укажите время активной работы каждого участника. «На операцию» — фиксированное время на весь процесс, например 5 минут на открытие и отправку реестра. «На единицу» — время на один платёж, документ или клиента, например 2 минуты на проверку одного платежа. Если у участника есть оба вида работы, добавьте его двумя строками. Ожидание заполните ниже.</p><p><strong>Расчёт:</strong> минуты на операцию = сумма минут «На операцию» + сумма минут «На единицу» × количество единиц.</p><p>Пример: 5 минут на реестр + 2 минуты × 10–20 платежей = 25–45 минут на операцию. Для среднего количества 15 платежей оценка — 35 минут. Это оценка по середине диапазона, а не измеренное среднее.</p><div id="roles"></div><div class="actions"><button type="button" data-add="roles">Добавить участника</button><button type="button" id="copy-roles">Подставить участников из п. 5</button></div>')
-        + field("wait", '<legend>Ожидание за одну операцию</legend><div class="grid">' + input("waitMin", "Минут", 'type="number" min="0" step="any"')
-            + select("waitWho", "Кто ждёт", [["client", "Клиент"], ["employee", "Сотрудник"], ["both", "Клиент и сотрудник"]]) + '</div>'))
-    + section("Проблемы и документы",
-        field("problems-field", choices("problemTypes", "Какие проблемы возникают", problems) + area("problemExample", "Пример проблемы"))
-        + field("documents-field", area("documents", "Какие проводки, документы и отчёты формируются")))
-    + section("Каким процесс должен стать",
-        field("tobe-field", area("tobe", "Что система делает сама и что остаётся сотруднику"))
-        + field("rules-field", area("rules", "Правила, тарифы, формулы, сроки и условия"))
-        + field("rules-link-field", input("rulesLink", "Ссылка на инструкцию или положение", 'type="url" maxlength="500"')))
-    + '<details><summary>Дополнительно</summary>'
-    + field("optional", area("optClient", "Затрагивает ли задача клиента") + input("optIncome", "Доход или объём продукта в месяц", 'maxlength="200" placeholder="Пример: 92 000 сом в месяц, 300 ячеек."')
-        + area("optLosses", "Потери от ошибок, штрафы, жалобы") + input("optTarget", "Как поймём, что стало лучше", 'maxlength="200" placeholder="Пример: оформление за 15 минут вместо 50."')
-        + input("optDeadline", "Срок или требование регулятора", 'maxlength="200"') + '<div><strong>Ссылки и скриншоты</strong>' + area("optLinks", "Ссылки на схемы и образцы", 'placeholder="Одна ссылка на строку."') + '<div id="process-media"></div></div>')
-    + '</details></div>'
-    + '<div id="bug">' + section("Описание ошибки",
-        field("bug-where", input("bugWhere", "Где возникает ошибка", 'maxlength="200"'))
-        + field("bug-steps", area("bugSteps", "Шаги воспроизведения", 'placeholder="1. Открыть… 2. Ввести… 3. Нажать…"'))
-        + field("bug-expected", area("bugExpected", "Что ожидалось"))
-        + field("bug-actual", area("bugActual", "Что произошло на самом деле. Скопируйте полный текст ошибки"))
-        + field("bug-when", input("bugWhen", "Когда произошло", 'type="datetime-local" aria-describedby="bug-when-hint"')
-            + '<small id="bug-when-hint">Если ошибка повторяется — укажите дату и время последнего случая.</small>')
-        + field("bug-severity", select("bugSeverity", "Критичность", [["", "Выберите критичность"], ["blocker", "Блокирует работу"], ["major", "Мешает, есть обходной путь"], ["minor", "Незначительная"]]))
-        + field("bug-optional", input("bugAffected", "Сколько клиентов или операций затронуто", 'maxlength="200"') + '<div><strong>Ссылки и скриншоты</strong>' + area("bugLinks", "Ссылки", 'placeholder="Одна ссылка на строку."') + '<div id="bug-media"></div></div>'))
-    + '</div><div id="image-upload"><strong id="image-label">Прикрепить картину или скриншоты</strong><div class="actions"><button id="choose-images" type="button">Выбрать файлы</button><span id="image-count" role="status" aria-live="polite" aria-label="Прикреплено изображений: 0 из 3">0/3</span></div><input id="image-files" type="file" accept="image/png,image/jpeg" multiple aria-labelledby="image-label" hidden><small>Вы можете прикрепить изображение существующего или желаемого экрана, схему процесса либо скриншот ошибки. До 3 изображений PNG/JPEG, каждое — не больше 2 МБ. Вложения необязательны; можно добавить ссылки, изображения или оба варианта.</small><div id="image-list"></div><p id="image-error" role="status"></p></div><p id="draft-warning" role="status"></p>'
-    + '<p id="message" role="alert"></p><div class="actions"><button class="primary" type="submit">Отправить заявку</button><button id="clear" type="button">Очистить форму</button></div>';
+const departments = [
+    "Фронт-офис",
+    "Касса",
+    "Бухгалтерия",
+    "ОДБО",
+    "УОД",
+    "Кредитный отдел",
+    "Комплаенс",
+    "ИТ"
+];
 
+const problems = [
+    "Ошибки в расчётах или данных",
+    "Долгое ожидание клиента",
+    "Повторный ручной ввод данных",
+    "Нет контроля, операционный риск",
+    "Конфликты и жалобы клиентов",
+    "Бумажный документооборот"
+];
+
+const options = values => values
+    .map(value => Array.isArray(value) ? value : [value, value])
+    .map(([value, label]) => `
+        <option value="${value}">${label}</option>
+    `)
+    .join("");
+
+const input = (name, label, attrs = "") => `
+    <label>
+        ${label}
+        <input name="${name}" ${attrs}>
+    </label>
+`;
+
+const area = (name, label, attrs = "") => `
+    <label>
+        ${label}
+        <textarea name="${name}" ${attrs}></textarea>
+    </label>
+`;
+
+const select = (name, label, values) => `
+    <label>
+        ${label}
+        <select name="${name}">
+            ${options(values)}
+        </select>
+    </label>
+`;
+
+const field = (id, html) => `
+    <fieldset class="field" id="${id}">
+        ${html}
+        <small class="error"></small>
+    </fieldset>
+`;
+
+const choices = (name, label, values) => `
+    <legend>${label}</legend>
+
+    <div class="choices">
+        ${values.map(value => `
+            <label>
+                <input type="checkbox" name="${name}" value="${value}">
+                ${value}
+            </label>
+        `).join("")}
+    </div>
+`;
+
+const section = (title, contents) => `
+    <section>
+        <h2>${title}</h2>
+        ${contents}
+    </section>
+`;
+
+form.innerHTML = `
+    ${section("О задаче", `
+        ${field("type", `
+            ${select("kind", "Тип задачи", [
+    ["", "Выберите тип"],
+    ["new", "Новый функционал"],
+    ["improve", "Доработка действующего функционала"],
+    ["bug", "Баг (ошибка в действующем функционале)"]
+])}
+
+            <div id="module">
+                ${input(
+    "kindModule",
+    "В каком функционале или модуле",
+    'maxlength="200"'
+)}
+            </div>
+        `)}
+
+        ${field(
+    "title-field",
+    input("title", "Название задачи", 'maxlength="200"')
+)}
+
+        ${field("contact", `
+            <legend>Контактное лицо</legend>
+
+            <div class="grid">
+                ${input(
+    "contactName",
+    "ФИО",
+    'maxlength="100" autocomplete="name" placeholder="Исакова Карина Кадыровна"'
+)}
+
+                ${input(
+    "contactDept",
+    "Подразделение",
+    'maxlength="150"'
+)}
+
+                ${input(
+    "contactPhone",
+    "Телефон",
+    'type="tel" maxlength="30"'
+)}
+            </div>
+        `)}
+    `)}
+
+    <div id="process">
+        ${section("Как процесс идёт сейчас", `
+            ${field("steps-field", `
+                <legend>Шаги процесса по порядку</legend>
+
+                <div id="steps"></div>
+
+                <button type="button" data-add="steps">
+                    Добавить шаг
+                </button>
+            `)}
+
+            ${field("participants-field", `
+                ${choices(
+    "participants",
+    "Кто участвует в процессе",
+    departments
+)}
+
+                ${input(
+    "otherPart",
+    "Другие подразделения через запятую",
+    'maxlength="200"'
+)}
+            `)}
+
+            ${field("systems-field", `
+                ${choices("systems", "Системы и документы", places)}
+
+                ${input(
+    "otherSys",
+    "Другие системы через запятую",
+    'maxlength="200"'
+)}
+            `)}
+        `)}
+
+        ${section("Объём и время", `
+            ${field("frequency", `
+                <legend>Как часто выполняется операция</legend>
+
+                <p>
+                    Операция — одно выполнение всего процесса,
+                    например подготовка одного реестра платежей.
+                    Укажите количество операций за выбранный период.
+                </p>
+
+                <div class="grid">
+                    ${input(
+    "freqN",
+    "Количество",
+    'type="number" min="1" step="1"'
+)}
+
+                    ${select("freqPeriod", "Период", [
+    ["day", "В день"],
+    ["week", "В неделю"],
+    ["month", "В месяц"],
+    ["year", "В год"]
+])}
+                </div>
+
+                <div id="unit-fields" hidden>
+                    <p>
+                        Укажите количество единиц за одну операцию:
+                        например, от 10 до 20 платежей.
+                        Если количество постоянно, введите одно число
+                        в обоих полях.
+                    </p>
+
+                    <div class="grid">
+                        ${input(
+    "unitsMin",
+    "Единиц от",
+    'type="number" min="1" step="1"'
+)}
+
+                        ${input(
+    "unitsMax",
+    "Единиц до",
+    'type="number" min="1" step="1"'
+)}
+
+                        ${input(
+    "unitName",
+    "Название единицы"
+)}
+                    </div>
+                </div>
+            `)}
+
+            ${field("roles-field", `
+                <legend>Время работы каждого участника</legend>
+
+                <p>
+                    Укажите только время активной работы.
+                    «На операцию» — время на весь процесс.
+                    «На единицу» — время на один платёж, документ или клиента.
+                    Если нужны оба вида времени, добавьте участника
+                    двумя строками. Ожидание укажите ниже.
+                </p>
+
+                <div id="roles"></div>
+
+                <div class="actions">
+                    <button type="button" data-add="roles">
+                        Добавить участника
+                    </button>
+
+                    <button type="button" id="copy-roles">
+                        Подставить участников из п. 5
+                    </button>
+                </div>
+            `)}
+
+            ${field("wait", `
+                <legend>Ожидание за одну операцию</legend>
+
+                <div class="grid">
+                    ${input(
+    "waitMin",
+    "Минут",
+    'type="number" min="0" step="any"'
+)}
+
+                    ${select("waitWho", "Кто ждёт", [
+    ["client", "Клиент"],
+    ["employee", "Сотрудник"],
+    ["both", "Клиент и сотрудник"]
+])}
+                </div>
+            `)}
+        `)}
+
+        ${section("Проблемы и документы", `
+            ${field("problems-field", `
+                ${choices(
+    "problemTypes",
+    "Какие проблемы возникают",
+    problems
+)}
+
+                ${area("problemExample", "Пример проблемы")}
+            `)}
+
+            ${field(
+    "documents-field",
+    area(
+        "documents",
+        "Какие проводки, документы и отчёты формируются"
+    )
+)}
+        `)}
+
+        ${section("Каким процесс должен стать", `
+            ${field(
+    "tobe-field",
+    area(
+        "tobe",
+        "Что система делает сама и что остаётся сотруднику"
+    )
+)}
+
+            ${field(
+    "rules-field",
+    area(
+        "rules",
+        "Правила, тарифы, формулы, сроки и условия"
+    )
+)}
+
+            ${field(
+    "rules-link-field",
+    input(
+        "rulesLink",
+        "Ссылка на инструкцию или положение",
+        'type="url" maxlength="500"'
+    )
+)}
+        `)}
+
+        <details>
+            <summary>Дополнительно</summary>
+
+            ${field("optional", `
+                ${area(
+    "optClient",
+    "Затрагивает ли задача клиента"
+)}
+
+                ${input(
+    "optIncome",
+    "Доход или объём продукта в месяц",
+    'maxlength="200" placeholder="Пример: 92 000 сом в месяц, 300 ячеек."'
+)}
+
+                ${area(
+    "optLosses",
+    "Потери от ошибок, штрафы, жалобы"
+)}
+
+                ${input(
+    "optTarget",
+    "Как поймём, что стало лучше",
+    'maxlength="200" placeholder="Пример: оформление за 15 минут вместо 50."'
+)}
+
+                ${input(
+    "optDeadline",
+    "Срок или требование регулятора",
+    'maxlength="200"'
+)}
+
+                <div>
+                    <strong>Ссылки и скриншоты</strong>
+
+                    ${area(
+    "optLinks",
+    "Ссылки на схемы и образцы",
+    'placeholder="Одна ссылка на строку."'
+)}
+
+                    <div id="process-media"></div>
+                </div>
+            `)}
+        </details>
+    </div>
+
+    <div id="bug">
+        ${section("Описание ошибки", `
+            ${field(
+    "bug-where",
+    input(
+        "bugWhere",
+        "Где возникает ошибка",
+        'maxlength="200"'
+    )
+)}
+
+            ${field(
+    "bug-steps",
+    area(
+        "bugSteps",
+        "Шаги воспроизведения",
+        'placeholder="1. Открыть… 2. Ввести… 3. Нажать…"'
+    )
+)}
+
+            ${field(
+    "bug-expected",
+    area("bugExpected", "Что ожидалось")
+)}
+
+            ${field(
+    "bug-actual",
+    area(
+        "bugActual",
+        "Что произошло на самом деле. Скопируйте полный текст ошибки"
+    )
+)}
+
+            ${field("bug-when", `
+                ${input(
+    "bugWhen",
+    "Когда произошло",
+    'type="datetime-local" aria-describedby="bug-when-hint"'
+)}
+
+                <small id="bug-when-hint">
+                    Если ошибка повторяется — укажите дату и время
+                    последнего случая.
+                </small>
+            `)}
+
+            ${field(
+    "bug-severity",
+    select("bugSeverity", "Критичность", [
+        ["", "Выберите критичность"],
+        ["blocker", "Блокирует работу"],
+        ["major", "Мешает, есть обходной путь"],
+        ["minor", "Незначительная"]
+    ])
+)}
+
+            ${field("bug-optional", `
+                ${input(
+    "bugAffected",
+    "Сколько клиентов или операций затронуто",
+    'maxlength="200"'
+)}
+
+                <div>
+                    <strong>Ссылки и скриншоты</strong>
+
+                    ${area(
+    "bugLinks",
+    "Ссылки",
+    'placeholder="Одна ссылка на строку."'
+)}
+
+                    <div id="bug-media"></div>
+                </div>
+            `)}
+        `)}
+    </div>
+
+    <div id="image-upload">
+        <strong id="image-label">Прикрепить изображения</strong>
+
+        <div class="actions">
+            <button id="choose-images" type="button">
+                Выбрать файлы
+            </button>
+
+            <span
+                id="image-count"
+                role="status"
+                aria-live="polite"
+                aria-label="Прикреплено изображений: 0 из 3"
+            >0/3</span>
+        </div>
+
+        <input
+            id="image-files"
+            type="file"
+            accept="image/png,image/jpeg"
+            multiple
+            aria-labelledby="image-label"
+            hidden
+        >
+
+        <small>
+            Можно прикрепить существующий или желаемый экран,
+            схему процесса либо скриншот ошибки.
+            До 3 изображений PNG/JPEG, каждое — не больше 2 МБ.
+            Вложения необязательны: можно добавить ссылки,
+            изображения или оба варианта.
+        </small>
+
+        <div id="image-list"></div>
+        <p id="image-error" role="status"></p>
+    </div>
+
+    <p id="draft-warning" role="status"></p>
+    <p id="message" role="alert"></p>
+
+    <div class="actions">
+        <button class="primary" type="submit">
+            Отправить заявку
+        </button>
+
+        <button id="clear" type="button">
+            Очистить форму
+        </button>
+    </div>
+`;
 const byId = id => document.getElementById(id);
 const value = name => form.elements.namedItem(name).value.trim();
 const selected = name => [...form.querySelectorAll('input[name="' + name + '"]:checked')].map(el => el.value);

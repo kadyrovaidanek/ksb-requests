@@ -1,124 +1,239 @@
 <!doctype html>
 <html lang="ru">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Все заявки — Заявки на автоматизацию</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#172a2d;font:16px/1.5 system-ui,sans-serif}
-.container{width:min(calc(100% - 32px),1200px);margin:auto}header{background:#fff;border-bottom:1px solid #dfe8e8;padding:16px 0}
-header .container{display:flex;justify-content:space-between;align-items:center;gap:12px}main{padding-block:28px}h1{margin:0 0 16px}
-button{font:inherit;cursor:pointer;border:1px solid #cbdcda;background:#fff;color:#14665e;border-radius:8px;padding:6px 11px}
-button[aria-pressed=true]{background:#14665e;color:#fff}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.table{overflow:auto;background:white;border:1px solid #dfe8e8;border-radius:14px}table{width:100%;border-collapse:collapse;text-align:left}
-th,td{padding:12px;border-bottom:1px solid #e4ebeb;vertical-align:top}th{background:#eef5f4}td:last-child{white-space:nowrap}
-.request-link,.request-link:visited{color:#1678b5}.request-link.seen,.request-link.seen:visited{color:#7952a5}
-small{display:block;color:#4c6065}[hidden]{display:none!important}
-</style>
-</head>
-<body>
-<header><div class="container"><strong>Заявки на автоматизацию</strong><button id="exit" type="button">Выйти</button></div></header>
-<main class="container">
-<h1>Все заявки <span id="new-count"></span></h1>
-<nav id="filters" aria-label="Фильтры по статусу"></nav>
-<p id="message" role="status">Загружаем заявки…</p>
-<div class="table" id="table" hidden><table aria-label="Все заявки"><thead><tr>
-<th>Заявка</th><th>Тип</th><th>Подразделение</th><th>Автор</th><th>Дата</th><th>Ч/мес</th><th>Статус</th>
-</tr></thead><tbody id="rows"></tbody></table></div>
-</main>
-<script src="/analyst-seen.js"></script>
-<script>
-const token = sessionStorage.getItem("sessionToken");
-const byId = id => document.getElementById(id);
-const statusLabels = {new:"Новая",clarify:"На уточнении",work:"В работе",done:"БТ готово",rejected:"Отклонена"};
-const kindLabels = {new:"Новый функционал",improve:"Доработка",bug:"Баг"};
-const severityLabels = {blocker:"Блокирует работу",major:"Мешает, есть обходной путь",minor:"Незначительная"};
-const number = new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2});
-const dates = new Intl.DateTimeFormat("ru-RU");
-let items = [];
-let filter = "";
-
-function exit() {
-    sessionStorage.removeItem("sessionToken");
-    location.replace("/login.html");
-}
-
-function render() {
-    const counts = new Map();
-    for (const item of items) counts.set(item.status,(counts.get(item.status) ?? 0)+1);
-    const newCount = counts.get("new") ?? 0;
-    byId("new-count").textContent = "· новых: " + newCount;
-    document.title = "(" + newCount + ") Все заявки — Заявки на автоматизацию";
-    const filters = byId("filters");
-    if (!filters.children.length) {
-        for (const [key,label] of [["","Все статусы"],...Object.entries(statusLabels)]) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.dataset.status = key;
-            button.addEventListener("click",()=>{filter=key;render();});
-            filters.append(button);
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Все заявки — Заявки на автоматизацию</title>
+    <style>
+        * {
+            box-sizing: border-box;
         }
-    }
-    for (const button of filters.children) {
-        const key = button.dataset.status;
-        button.textContent = (key ? statusLabels[key] : "Все статусы")
-            + " (" + (key ? counts.get(key) ?? 0 : items.length) + ")";
-        button.setAttribute("aria-pressed", String(key === filter));
-    }
 
-    const visible = items.filter(item => !filter || item.status === filter);
-    byId("rows").replaceChildren();
-    byId("table").hidden = !visible.length;
-    byId("message").textContent = visible.length ? "" : "Заявок с выбранным статусом нет.";
-    for (const item of visible) {
-        const row = document.createElement("tr");
-        const date = new Date(item.createdAt);
-        const cells = ["№"+item.id+" — "+item.title,kindLabels[item.kind] ?? item.kind,item.department,item.author,
-            item.createdAt && Number.isFinite(date.getTime()) ? dates.format(date) : "—",
-            Number.isFinite(item.hoursPerMonth) ? number.format(item.hoursPerMonth) : "—",statusLabels[item.status] ?? item.status];
-        cells.forEach((value,index)=>{
-            const cell = document.createElement("td");
-            cell.textContent = value || "—";
-            if(index===0){
-                const link = document.createElement("a");
-                link.href = "/analyst-request.html?id="+encodeURIComponent(item.id);
-                link.textContent = value;
-                link.className = "request-link";
-                link.classList.toggle("seen", analystSeen.has(item.id, item.version, item.status));
-                cell.replaceChildren(link);
+        body {
+            margin: 0;
+            background: #f5f7fa;
+            color: #172a2d;
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+
+        .container {
+            width: min(calc(100% - 32px), 1200px);
+            margin: auto;
+        }
+
+        header {
+            background: #fff;
+            border-bottom: 1px solid #dfe8e8;
+            padding: 16px 0;
+        }
+
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        main {
+            padding-block: 28px;
+        }
+
+        h1 {
+            margin: 0 0 16px;
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+            border: 1px solid #cbdcda;
+            background: #fff;
+            color: #14665e;
+            border-radius: 8px;
+            padding: 6px 11px;
+        }
+
+        button[aria-pressed="true"] {
+            background: #14665e;
+            color: #fff;
+        }
+
+        nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .table {
+            overflow: auto;
+            background: white;
+            border: 1px solid #dfe8e8;
+            border-radius: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e4ebeb;
+            vertical-align: top;
+        }
+
+        th {
+            background: #eef5f4;
+        }
+
+        td:last-child {
+            white-space: nowrap;
+        }
+
+        .request-link,
+        .request-link:visited {
+            color: #1678b5;
+        }
+
+        .request-link.seen,
+        .request-link.seen:visited {
+            color: #7952a5;
+        }
+
+        small {
+            display: block;
+            color: #4c6065;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container"><strong>Заявки на автоматизацию</strong><button id="exit" type="button">Выйти</button>
+        </div>
+    </header>
+    <main class="container">
+        <h1>Все заявки <span id="new-count"></span></h1>
+        <nav id="filters" aria-label="Фильтры по статусу"></nav>
+        <p id="message" role="status">Загружаем заявки…</p>
+        <div class="table" id="table" hidden>
+            <table aria-label="Все заявки">
+                <thead>
+                    <tr>
+                        <th>Заявка</th>
+                        <th>Тип</th>
+                        <th>Подразделение</th>
+                        <th>Автор</th>
+                        <th>Дата</th>
+                        <th>Ч/мес</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+    </main>
+    <script src="/analyst-seen.js"></script>
+    <script>
+        const token = sessionStorage.getItem("sessionToken");
+        const byId = id => document.getElementById(id);
+        const statusLabels = { new: "Новая", clarify: "На уточнении", work: "В работе", done: "БТ готово", rejected: "Отклонена" };
+        const kindLabels = { new: "Новый функционал", improve: "Доработка", bug: "Баг" };
+        const severityLabels = { blocker: "Блокирует работу", major: "Мешает, есть обходной путь", minor: "Незначительная" };
+        const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+        const dates = new Intl.DateTimeFormat("ru-RU");
+        let items = [];
+        let filter = "";
+
+        function exit() {
+            sessionStorage.removeItem("sessionToken");
+            location.replace("/login.html");
+        }
+
+        function render() {
+            const counts = new Map();
+            for (const item of items) counts.set(item.status, (counts.get(item.status) ?? 0) + 1);
+            const newCount = counts.get("new") ?? 0;
+            byId("new-count").textContent = "· новых: " + newCount;
+            document.title = "(" + newCount + ") Все заявки — Заявки на автоматизацию";
+            const filters = byId("filters");
+            if (!filters.children.length) {
+                for (const [key, label] of [["", "Все статусы"], ...Object.entries(statusLabels)]) {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.dataset.status = key;
+                    button.addEventListener("click", () => { filter = key; render(); });
+                    filters.append(button);
+                }
             }
-            if(index===1 && item.kind==="bug" && severityLabels[item.bugSeverity]){
-                const detail = document.createElement("small");
-                detail.textContent = severityLabels[item.bugSeverity];
-                cell.append(detail);
+            for (const button of filters.children) {
+                const key = button.dataset.status;
+                button.textContent = (key ? statusLabels[key] : "Все статусы")
+                    + " (" + (key ? counts.get(key) ?? 0 : items.length) + ")";
+                button.setAttribute("aria-pressed", String(key === filter));
             }
-            row.append(cell);
-        });
-        byId("rows").append(row);
-    }
-}
 
-async function load() {
-    if (!token) { exit(); return; }
-    try {
-        const response = await fetch("/requests/analyst",{headers:{Authorization:"Bearer "+token}});
-        if(response.status===401){exit();return;}
-        if(response.status===403){byId("message").textContent="Экран доступен только аналитику.";return;}
-        if(!response.ok) throw new Error();
-        const data = await response.json();
-        if(!Array.isArray(data)) throw new Error();
-        await analystSeen.init(token);
-        items = data;
-        render();
-    } catch {
-        byId("message").textContent="Не удалось загрузить заявки. Обновите страницу.";
-    }
-}
+            const visible = items.filter(item => !filter || item.status === filter);
+            byId("rows").replaceChildren();
+            byId("table").hidden = !visible.length;
+            byId("message").textContent = visible.length ? "" : "Заявок с выбранным статусом нет.";
+            for (const item of visible) {
+                const row = document.createElement("tr");
+                const date = new Date(item.createdAt);
+                const cells = ["№" + item.id + " — " + item.title, kindLabels[item.kind] ?? item.kind, item.department, item.author,
+                item.createdAt && Number.isFinite(date.getTime()) ? dates.format(date) : "—",
+                Number.isFinite(item.hoursPerMonth) ? number.format(item.hoursPerMonth) : "—", statusLabels[item.status] ?? item.status];
+                cells.forEach((value, index) => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value || "—";
+                    if (index === 0) {
+                        const link = document.createElement("a");
+                        link.href = "/analyst-request.html?id=" + encodeURIComponent(item.id);
+                        link.textContent = value;
+                        link.className = "request-link";
+                        link.classList.toggle("seen", analystSeen.has(item.id, item.version, item.status));
+                        cell.replaceChildren(link);
+                    }
+                    if (index === 1 && item.kind === "bug" && severityLabels[item.bugSeverity]) {
+                        const detail = document.createElement("small");
+                        detail.textContent = severityLabels[item.bugSeverity];
+                        cell.append(detail);
+                    }
+                    row.append(cell);
+                });
+                byId("rows").append(row);
+            }
+        }
 
-byId("exit").addEventListener("click",exit);
-load();
-window.addEventListener("pageshow", event => { if (event.persisted) load(); });
-window.addEventListener("focus", () => { if (token) load(); });
-</script>
+        async function load() {
+            if (!token) { exit(); return; }
+            try {
+                const response = await fetch("/requests/analyst", { headers: { Authorization: "Bearer " + token } });
+                if (response.status === 401) { exit(); return; }
+                if (response.status === 403) { byId("message").textContent = "Экран доступен только аналитику."; return; }
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                if (!Array.isArray(data)) throw new Error();
+                await analystSeen.init(token);
+                items = data;
+                render();
+            } catch {
+                byId("message").textContent = "Не удалось загрузить заявки. Обновите страницу.";
+            }
+        }
+
+        byId("exit").addEventListener("click", exit);
+        load();
+        window.addEventListener("pageshow", event => { if (event.persisted) load(); });
+        window.addEventListener("focus", () => { if (token) load(); });
+    </script>
 </body>
+
 </html>
